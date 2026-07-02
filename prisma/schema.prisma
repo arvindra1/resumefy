@@ -1,0 +1,124 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  CANDIDATE
+  RECRUITER
+  ADMIN
+}
+
+enum SubscriptionTier {
+  FREE
+  PREMIUM
+  PRO
+  ENTERPRISE
+}
+
+enum ApplicationStatus {
+  APPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+  ACCEPTED
+  NEGOTIATION
+  FOLLOW_UP
+}
+
+model User {
+  id            String             @id @default(uuid())
+  email         String             @unique
+  name          String?
+  passwordHash  String?
+  role          Role               @default(CANDIDATE)
+  mfaSecret     String?
+  mfaEnabled    Boolean            @default(false)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  resumes       Resume[]
+  applications  Application[]
+  subscription  Subscription?
+  activities    ActivityLog[]
+  bookmarks     RecruiterBookmark[]
+}
+
+model Subscription {
+  id                   String           @id @default(uuid())
+  userId               String           @unique
+  user                 User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeCustomerId     String?          @unique
+  stripeSubscriptionId String?          @unique
+  stripePriceId        String?
+  status               String           @default("inactive")
+  tier                 SubscriptionTier @default(FREE)
+  currentPeriodEnd     DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+}
+
+model Resume {
+  id           String              @id @default(uuid())
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  templateId   String              @default("modern")
+  isPublic     Boolean             @default(false)
+  atsScore     Int?
+  content      Json                // Contains Personal info, Experience, Education, Projects, Skills, etc.
+  themeColor   String              @default("#2563eb") // default Tailwind Blue-600
+  fontFamily   String              @default("font-sans")
+  fontSize     String              @default("medium")
+  spacing      String              @default("normal")
+  version      Int                 @default(1)
+  views        Int                 @default(0)
+  downloads    Int                 @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  bookmarks    RecruiterBookmark[]
+
+  @@index([userId])
+}
+
+model Application {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobTitle    String
+  company     String
+  location    String?
+  status      ApplicationStatus @default(APPLIED)
+  appliedDate DateTime          @default(now())
+  notes       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([userId])
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model RecruiterBookmark {
+  id          String   @id @default(uuid())
+  recruiterId String
+  recruiter   User     @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  resumeId    String
+  resume      Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([recruiterId, resumeId])
+  @@index([recruiterId])
+  @@index([resumeId])
+}
