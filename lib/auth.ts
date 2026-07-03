@@ -1,8 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { prisma } from "@/lib/prisma";
 
 const JWT_SECRET = process.env.NEXTAUTH_SECRET || "a_premium_secure_antigravity_nextauth_secret_with_32_characters";
 

@@ -1,0 +1,282 @@
+{
+  "users": [
+    {
+      "id": "u-1783045476300",
+      "email": "alex.dev@google.com",
+      "name": "Alex Rivera",
+      "passwordHash": "c5970675f1d98fed38a2632c850628c6:f17d3dc5d0668ac00f87cabc9d9ab65ee04150d097d573b5182768c76480f5b7385ada7cee9024fe76f3c0eb782c62388124736baf089fb4ac1b18365be616bf",
+      "role": "CANDIDATE",
+      "mfaEnabled": false
+    },
+    {
+      "id": "u-1783045476301",
+      "email": "jane@hirecorp.com",
+      "name": "Jane Recruiting",
+      "passwordHash": "c5970675f1d98fed38a2632c850628c6:f17d3dc5d0668ac00f87cabc9d9ab65ee04150d097d573b5182768c76480f5b7385ada7cee9024fe76f3c0eb782c62388124736baf089fb4ac1b18365be616bf",
+      "role": "RECRUITER",
+      "mfaEnabled": false
+    },
+    {
+      "id": "u-1783045476301",
+      "email": "admin@resumify.ai",
+      "name": "Admin Director",
+      "passwordHash": "c5970675f1d98fed38a2632c850628c6:f17d3dc5d0668ac00f87cabc9d9ab65ee04150d097d573b5182768c76480f5b7385ada7cee9024fe76f3c0eb782c62388124736baf089fb4ac1b18365be616bf",
+      "role": "ADMIN",
+      "mfaEnabled": false
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "sub-1783045476301",
+      "userId": "u-1783045476300",
+      "stripeCustomerId": "cus_mock_alex",
+      "stripeSubscriptionId": "sub_mock_alex_pro",
+      "stripePriceId": "price_mock_pro_monthly",
+      "status": "active",
+      "tier": "PRO",
+      "currentPeriodEnd": "2026-08-02T02:24:36.301Z"
+    },
+    {
+      "id": "sub-1783045476305",
+      "userId": "u-1783045476301",
+      "stripeCustomerId": "cus_mock_jane",
+      "stripeSubscriptionId": "sub_mock_jane_ent",
+      "stripePriceId": "price_mock_ent_monthly",
+      "status": "active",
+      "tier": "ENTERPRISE",
+      "currentPeriodEnd": "2026-08-02T02:24:36.304Z"
+    }
+  ],
+  "resumes": [
+    {
+      "id": "resume-1783045476306",
+      "userId": "u-1783045476300",
+      "title": "Principal Software Architect",
+      "templateId": "executive",
+      "isPublic": true,
+      "atsScore": 92,
+      "themeColor": "#2563eb",
+      "fontFamily": "sans",
+      "fontSize": "md",
+      "spacing": "normal",
+      "views": 45,
+      "downloads": 12,
+      "content": {
+        "personal": {
+          "name": "Alex Rivera",
+          "title": "Principal Software Architect",
+          "email": "alex.dev@google.com",
+          "phone": "+1 (555) 382-9012",
+          "linkedin": "linkedin.com/in/alex-rivera",
+          "github": "github.com/alexrivera",
+          "website": "alexrivera.dev",
+          "address": "San Francisco, CA",
+          "summary": "Innovative Full Stack Architect with over 6 years of experience building high-performance SaaS applications and leading technical squads. Expert in Node.js architectures, React microfrontends, and optimized Redis caching pipelines."
+        },
+        "experience": [
+          {
+            "id": "exp-seed-1",
+            "company": "Google",
+            "role": "Principal Engineer",
+            "location": "Mountain View, CA",
+            "startDate": "2024",
+            "endDate": "Present",
+            "description": "Spearheaded frontend optimization initiatives, leading to a 25% increase in site core web vitals speed. Designed highly scalable microservices supporting 10M+ daily active sessions using Node.js and Redis caching layers."
+          },
+          {
+            "id": "exp-seed-2",
+            "company": "Stripe",
+            "role": "Senior React Architect",
+            "location": "San Francisco, CA",
+            "startDate": "2021",
+            "endDate": "2023",
+            "description": "Collaborated on billing dashboard integrations, improving layout load times by 40% with smart chunk splitting. Authored robust unit and E2E test suites achieving 92% coverage across global payment modules."
+          }
+        ],
+        "education": [
+          {
+            "id": "edu-seed-1",
+            "school": "Stanford University",
+            "degree": "B.S. in Computer Science",
+            "location": "Stanford, CA",
+            "startDate": "2017",
+            "endDate": "2021",
+            "gpa": "3.85 / 4.00"
+          }
+        ],
+        "projects": [
+          {
+            "id": "proj-seed-1",
+            "name": "CloudScale Analytics",
+            "role": "Lead Creator",
+            "tech": "Next.js, Tailwind, Redis, Prisma",
+            "link": "github.com/alexrivera/cloudscale",
+            "description": "Designed a real-time cluster health monitoring portal. Deployed serverless edge functions to query cluster loads, supporting over 2,000 active concurrent developer users."
+          }
+        ],
+        "skills": [
+          "React",
+          "TypeScript",
+          "Node.js",
+          "Next.js",
+          "PostgreSQL",
+          "Redis",
+          "Git",
+          "Tailwind CSS",
+          "Docker"
+        ],
+        "certifications": [
+          "AWS Solutions Architect Associate",
+          "Google Cloud Professional Engineer"
+        ]
+      }
+    },
+    {
+      "id": "resume-1783045476306",
+      "userId": "u-1783045476300",
+      "title": "React Developer Portfolio",
+      "templateId": "developer",
+      "isPublic": false,
+      "atsScore": 78,
+      "themeColor": "#10b981",
+      "fontFamily": "mono",
+      "fontSize": "sm",
+      "spacing": "compact",
+      "views": 18,
+      "downloads": 3,
+      "content": {
+        "personal": {
+          "name": "Alex Rivera",
+          "title": "React Specialist",
+          "email": "alex.dev@google.com",
+          "phone": "+1 (555) 382-9012",
+          "linkedin": "linkedin.com/in/alex-rivera",
+          "github": "github.com/alexrivera",
+          "website": "alexrivera.dev",
+          "address": "San Francisco, CA",
+          "summary": "React-focused engineer with a passion for pixel-perfect design system implementations, performance profiling, and beautiful fluid layouts."
+        },
+        "experience": [
+          {
+            "id": "exp-seed-3",
+            "company": "Stripe",
+            "role": "Frontend Developer",
+            "location": "San Francisco, CA",
+            "startDate": "2021",
+            "endDate": "2023",
+            "description": "Constructed payment integration modals and built internal dashboard interfaces. Handled CSS-in-JS transitions and responsive grids."
+          }
+        ],
+        "education": [
+          {
+            "id": "edu-seed-2",
+            "school": "Stanford University",
+            "degree": "B.S. in Computer Science",
+            "location": "Stanford, CA",
+            "startDate": "2017",
+            "endDate": "2021",
+            "gpa": "3.85 / 4.00"
+          }
+        ],
+        "projects": [],
+        "skills": [
+          "React",
+          "TypeScript",
+          "HTML5",
+          "CSS3",
+          "Tailwind CSS",
+          "Git"
+        ],
+        "certifications": []
+      }
+    },
+    {
+      "id": "resume-1783045626978",
+      "userId": "u-1783045476300",
+      "title": "Untitled Resume",
+      "content": {
+        "personal": {
+          "name": "",
+          "title": "",
+          "email": "",
+          "phone": "",
+          "linkedin": "",
+          "github": "",
+          "website": "",
+          "address": "",
+          "summary": ""
+        },
+        "experience": [],
+        "education": [],
+        "projects": [],
+        "skills": [],
+        "certifications": []
+      }
+    }
+  ],
+  "applications": [
+    {
+      "id": "app-1783045476306",
+      "userId": "u-1783045476300",
+      "jobTitle": "Senior Frontend Engineer",
+      "company": "Vercel",
+      "location": "Remote, US",
+      "status": "INTERVIEW",
+      "notes": "First technical round scheduled for next Monday. Study Next.js compiler architectures."
+    },
+    {
+      "id": "app-1783045476307",
+      "userId": "u-1783045476300",
+      "jobTitle": "Staff React Architect",
+      "company": "Stripe",
+      "location": "San Francisco, CA",
+      "status": "APPLIED",
+      "notes": "Applied via employee referral. Waiting on recruiter callback."
+    },
+    {
+      "id": "app-1783045476308",
+      "userId": "u-1783045476300",
+      "jobTitle": "Frontend Architect",
+      "company": "Airbnb",
+      "location": "Hybrid, NYC",
+      "status": "OFFER",
+      "notes": "Offered received! Negotiating base salary levels."
+    },
+    {
+      "id": "app-1783045476308",
+      "userId": "u-1783045476300",
+      "jobTitle": "Lead Web Developer",
+      "company": "Meta",
+      "location": "Menlo Park, CA",
+      "status": "REJECTED",
+      "notes": "Passed systemic rounds, but they closed the headcount for the team."
+    }
+  ],
+  "activityLogs": [
+    {
+      "id": "log-1783045476309",
+      "userId": "u-1783045476300",
+      "action": "CREATE_RESUME",
+      "details": "Created 'Principal Software Architect' resume workspace."
+    },
+    {
+      "id": "log-1783045476309",
+      "userId": "u-1783045476300",
+      "action": "DOWNLOAD_PDF",
+      "details": "Downloaded PDF layout for 'Principal Software Architect'."
+    },
+    {
+      "id": "log-1783045476310",
+      "userId": "u-1783045476300",
+      "action": "AI_REWRITE",
+      "details": "Invoked AI bullet rewrite for experience entry at Google."
+    }
+  ],
+  "bookmarks": [
+    {
+      "id": "bmark-1783045476314",
+      "recruiterId": "u-1783045476301",
+      "resumeId": "resume-1783045476306"
+    }
+  ]
+}

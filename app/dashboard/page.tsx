@@ -26,6 +26,15 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import {
+  listResumes,
+  listApplications,
+  createResumeAction,
+  deleteResumeAction,
+  createApplicationAction,
+  moveApplicationAction,
+  deleteApplicationAction,
+} from "@/app/actions";
 
 interface ResumeItem {
   id: string;
@@ -56,92 +65,123 @@ export default function Dashboard() {
   const [newCompany, setNewCompany] = React.useState("");
   const [newLocation, setNewLocation] = React.useState("");
 
-  // Load and setup initial data
+  // Load and setup initial data from database with localStorage fallbacks
   React.useEffect(() => {
-    // 1. Resumes loading
-    const savedResumes = localStorage.getItem("saas_resumes");
-    if (savedResumes) {
-      setResumes(JSON.parse(savedResumes));
-    } else {
-      const defaultResumes: ResumeItem[] = [
-        {
-          id: "resume-1",
-          title: "Principal Software Architect",
-          template: "Modern Executive",
-          atsScore: 92,
-          views: 45,
-          downloads: 12,
-          lastUpdated: "2 hours ago",
-        },
-        {
-          id: "resume-2",
-          title: "React Developer Portfolio",
-          template: "Developer Framework",
-          atsScore: 78,
-          views: 18,
-          downloads: 3,
-          lastUpdated: "3 days ago",
-        },
-      ];
-      localStorage.setItem("saas_resumes", JSON.stringify(defaultResumes));
-      setResumes(defaultResumes);
+    async function loadInitialData() {
+      // 1. Load resumes
+      try {
+        const dbResumes = await listResumes();
+        if (dbResumes && dbResumes.length > 0) {
+          setResumes(dbResumes);
+        } else {
+          // Fallback to local storage or defaults
+          const savedResumes = localStorage.getItem("saas_resumes");
+          if (savedResumes) {
+            setResumes(JSON.parse(savedResumes));
+          } else {
+            const defaultResumes: ResumeItem[] = [
+              {
+                id: "resume-1",
+                title: "Principal Software Architect",
+                template: "Modern Executive",
+                atsScore: 92,
+                views: 45,
+                downloads: 12,
+                lastUpdated: "2 hours ago",
+              },
+              {
+                id: "resume-2",
+                title: "React Developer Portfolio",
+                template: "Developer Framework",
+                atsScore: 78,
+                views: 18,
+                downloads: 3,
+                lastUpdated: "3 days ago",
+              },
+            ];
+            setResumes(defaultResumes);
+            localStorage.setItem("saas_resumes", JSON.stringify(defaultResumes));
+          }
+        }
+      } catch (e) {
+        console.error("Dashboard resumes load error:", e);
+      }
+
+      // 2. Load applications
+      try {
+        const dbApps = await listApplications();
+        if (dbApps && dbApps.length > 0) {
+          setApplications(dbApps);
+        } else {
+          // Fallback to local storage or defaults
+          const savedApps = localStorage.getItem("saas_applications");
+          if (savedApps) {
+            setApplications(JSON.parse(savedApps));
+          } else {
+            const defaultApps: ApplicationItem[] = [
+              {
+                id: "app-1",
+                jobTitle: "Senior Frontend Engineer",
+                company: "Vercel",
+                location: "Remote, US",
+                status: "INTERVIEW",
+                date: "Jul 01, 2026",
+              },
+              {
+                id: "app-2",
+                jobTitle: "Staff React Architect",
+                company: "Stripe",
+                location: "San Francisco, CA",
+                status: "APPLIED",
+                date: "Jun 28, 2026",
+              },
+              {
+                id: "app-3",
+                jobTitle: "Frontend Architect",
+                company: "Airbnb",
+                location: "Hybrid, NYC",
+                status: "OFFER",
+                date: "Jun 15, 2026",
+              },
+              {
+                id: "app-4",
+                jobTitle: "Lead Web Developer",
+                company: "Meta",
+                location: "Menlo Park, CA",
+                status: "REJECTED",
+                date: "Jun 10, 2026",
+              },
+            ];
+            setApplications(defaultApps);
+            localStorage.setItem("saas_applications", JSON.stringify(defaultApps));
+          }
+        }
+      } catch (e) {
+        console.error("Dashboard applications load error:", e);
+      }
     }
 
-    // 2. Applications loading
-    const savedApps = localStorage.getItem("saas_applications");
-    if (savedApps) {
-      setApplications(JSON.parse(savedApps));
-    } else {
-      const defaultApps: ApplicationItem[] = [
-        {
-          id: "app-1",
-          jobTitle: "Senior Frontend Engineer",
-          company: "Vercel",
-          location: "Remote, US",
-          status: "INTERVIEW",
-          date: "Jul 01, 2026",
-        },
-        {
-          id: "app-2",
-          jobTitle: "Staff React Architect",
-          company: "Stripe",
-          location: "San Francisco, CA",
-          status: "APPLIED",
-          date: "Jun 28, 2026",
-        },
-        {
-          id: "app-3",
-          jobTitle: "Frontend Architect",
-          company: "Airbnb",
-          location: "Hybrid, NYC",
-          status: "OFFER",
-          date: "Jun 15, 2026",
-        },
-        {
-          id: "app-4",
-          jobTitle: "Lead Web Developer",
-          company: "Meta",
-          location: "Menlo Park, CA",
-          status: "REJECTED",
-          date: "Jun 10, 2026",
-        },
-      ];
-      localStorage.setItem("saas_applications", JSON.stringify(defaultApps));
-      setApplications(defaultApps);
-    }
+    loadInitialData();
   }, []);
 
-  const createNewResume = () => {
+  const createNewResume = async () => {
     const newId = `resume-${Date.now()}`;
     const newItem: ResumeItem = {
       id: newId,
       title: "Untitled Resume",
-      template: "Modern Executive",
+      template: "Classic Single",
       atsScore: 0,
       views: 0,
       downloads: 0,
       lastUpdated: "Just now",
     };
+
+    try {
+      await createResumeAction(newId, "Untitled Resume");
+    } catch (e) {
+      console.error("Failed to create resume in DB:", e);
+    }
+
     const updated = [newItem, ...resumes];
     localStorage.setItem("saas_resumes", JSON.stringify(updated));
     setResumes(updated);
@@ -150,29 +190,33 @@ export default function Dashboard() {
     window.location.href = `/builder/${newId}`;
   };
 
-  const deleteResume = (id: string, e: React.MouseEvent) => {
+  const deleteResume = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    try {
+      await deleteResumeAction(id);
+    } catch (e) {
+      console.error("Failed to delete resume in DB:", e);
+    }
+
     const updated = resumes.filter((r) => r.id !== id);
     localStorage.setItem("saas_resumes", JSON.stringify(updated));
     setResumes(updated);
   };
 
-  const addApplication = (e: React.FormEvent) => {
+  const addApplication = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle || !newCompany) return;
 
-    const newApp: ApplicationItem = {
-      id: `app-${Date.now()}`,
-      jobTitle: newTitle,
-      company: newCompany,
-      location: newLocation || "Remote",
-      status: "APPLIED",
-      date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
-    };
-
-    const updated = [newApp, ...applications];
-    localStorage.setItem("saas_applications", JSON.stringify(updated));
-    setApplications(updated);
+    try {
+      const addedApp = await createApplicationAction(newTitle, newCompany, newLocation);
+      if (addedApp) {
+        const updated = [addedApp, ...applications];
+        setApplications(updated);
+        localStorage.setItem("saas_applications", JSON.stringify(updated));
+      }
+    } catch (e) {
+      console.error("Failed to create application tracker:", e);
+    }
     
     // Reset Form
     setNewTitle("");
@@ -181,7 +225,13 @@ export default function Dashboard() {
     setShowAddApp(false);
   };
 
-  const moveApplication = (id: string, status: "APPLIED" | "INTERVIEW" | "OFFER" | "REJECTED") => {
+  const moveApplication = async (id: string, status: "APPLIED" | "INTERVIEW" | "OFFER" | "REJECTED") => {
+    try {
+      await moveApplicationAction(id, status);
+    } catch (e) {
+      console.error("Failed to update application status:", e);
+    }
+
     const updated = applications.map((app) => {
       if (app.id === id) {
         return { ...app, status };
@@ -192,7 +242,13 @@ export default function Dashboard() {
     setApplications(updated);
   };
 
-  const deleteApplication = (id: string) => {
+  const deleteApplication = async (id: string) => {
+    try {
+      await deleteApplicationAction(id);
+    } catch (e) {
+      console.error("Failed to delete application tracker:", e);
+    }
+
     const updated = applications.filter((app) => app.id !== id);
     localStorage.setItem("saas_applications", JSON.stringify(updated));
     setApplications(updated);

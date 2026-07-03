@@ -1,7 +1,5 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../lib/prisma";
 import crypto from "crypto";
-
-const prisma = new PrismaClient();
 
 // Native password hash logic duplicating lib/auth.ts for CLI standalone compatibility
 function hashPassword(password: string): Promise<string> {

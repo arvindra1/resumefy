@@ -33,6 +33,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { generateSummary, rewriteBulletPoint, recommendSkills } from "@/lib/ai";
+import { getResume, saveResume } from "@/app/actions";
 
 // --- INTERFACES ---
 interface PersonalInfo {
@@ -87,7 +88,7 @@ interface ResumeData {
   fontFamily: "sans" | "serif" | "mono";
   fontSize: "sm" | "md" | "lg";
   spacing: "compact" | "normal" | "loose";
-  layoutType: "single" | "split";
+  layoutType: "single" | "split" | "executive";
 }
 
 interface ResumeBuilderProps {
@@ -165,16 +166,29 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
   const [undoStack, setUndoStack] = React.useState<ResumeData[]>([]);
   const [redoStack, setRedoStack] = React.useState<ResumeData[]>([]);
 
-  // Local storage state load
+  // Local storage & database state load
   React.useEffect(() => {
-    const saved = localStorage.getItem(`resume_data_${id}`);
-    if (saved) {
+    async function loadData() {
       try {
-        setData(JSON.parse(saved));
+        const dbData = await getResume(id);
+        if (dbData) {
+          setData(dbData);
+          return;
+        }
       } catch (e) {
-        // Fallback
+        console.error("Failed to load from DB:", e);
+      }
+
+      const saved = localStorage.getItem(`resume_data_${id}`);
+      if (saved) {
+        try {
+          setData(JSON.parse(saved));
+        } catch (e) {
+          // Fallback
+        }
       }
     }
+    loadData();
   }, [id]);
 
   // History State Push Helper
@@ -191,13 +205,22 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
     });
   };
 
-  // Autosave simulation
+  // Autosave simulation to both localStorage & Neon/DB
   React.useEffect(() => {
     setIsSaving(true);
-    const handler = setTimeout(() => {
+    const handler = setTimeout(async () => {
+      // 1. Local backup
       localStorage.setItem(`resume_data_${id}`, JSON.stringify(data));
+      
+      // 2. Server save
+      try {
+        await saveResume(id, data.personal.name || "Untitled Resume", data);
+      } catch (e) {
+        console.error("Autosave database failure:", e);
+      }
+      
       setIsSaving(false);
-    }, 1000);
+    }, 1500);
     return () => clearTimeout(handler);
   }, [data, id]);
 
@@ -435,7 +458,20 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
             <h3 className="text-xs font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
               <Layout className="h-3.5 w-3.5" /> Page Layout & Typography
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+              <div className="space-y-1">
+                <span className="text-[9px] uppercase font-bold text-zinc-400">Template Structure</span>
+                <select
+                  value={data.layoutType}
+                  onChange={(e) => updateData((prev) => ({ ...prev, layoutType: e.target.value as any }))}
+                  className="w-full text-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded p-1.5 outline-none cursor-pointer"
+                >
+                  <option value="single">Single Column</option>
+                  <option value="split">Two Column</option>
+                  <option value="executive">Centered Executive</option>
+                </select>
+              </div>
+
               <div className="space-y-1">
                 <span className="text-[9px] uppercase font-bold text-zinc-400">Font Family</span>
                 <select
@@ -836,130 +872,353 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
               padding: data.spacing === "compact" ? "14mm" : data.spacing === "loose" ? "24mm" : "18mm",
             }}
           >
-            {/* Header section of resume */}
-            <div className="border-b-2 pb-5 mb-5" style={{ borderColor: data.themeColor }}>
-              <div className="flex justify-between items-start">
-                <div>
-                  <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
-                    {data.personal.name || "Full Name"}
-                  </h1>
-                  <p className="text-sm font-semibold tracking-wide mt-1" style={{ color: data.themeColor }}>
-                    {data.personal.title || "Target Professional Role"}
-                  </p>
+            {data.layoutType === "split" ? (
+              <div className="grid grid-cols-12 gap-6 h-full items-stretch">
+                {/* Left Sidebar (Col-span 4) */}
+                <div className="col-span-4 border-r border-zinc-200 dark:border-zinc-800 pr-5 flex flex-col gap-6 text-[11px]">
+                  {/* Name and Target Role */}
+                  <div>
+                    <h1 className="text-xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight font-sans">
+                      {data.personal.name || "Full Name"}
+                    </h1>
+                    <p className="text-[10px] font-bold tracking-wide mt-1 uppercase" style={{ color: data.themeColor }}>
+                      {data.personal.title || "Target Professional Role"}
+                    </p>
+                  </div>
+                  
+                  {/* Contact Info */}
+                  <div className="space-y-1.5 font-mono text-[9px] text-zinc-500 border-t border-zinc-100 dark:border-zinc-900 pt-3">
+                    {data.personal.email && <div className="truncate">{data.personal.email}</div>}
+                    {data.personal.phone && <div>{data.personal.phone}</div>}
+                    {data.personal.address && <div>{data.personal.address}</div>}
+                    {data.personal.website && <div className="truncate text-zinc-600">{data.personal.website}</div>}
+                    {data.personal.linkedin && <div className="truncate text-zinc-600">{data.personal.linkedin}</div>}
+                  </div>
+
+                  {/* Skills catalog */}
+                  {data.skills.length > 0 && (
+                    <div className="space-y-2 border-t border-zinc-100 dark:border-zinc-900 pt-3">
+                      <h3 className="text-[10px] uppercase font-extrabold tracking-wider" style={{ color: data.themeColor }}>
+                        Skills & Tools
+                      </h3>
+                      <div className="flex flex-wrap gap-1">
+                        {data.skills.map((s) => (
+                          <Badge key={s} variant="secondary" className="rounded-sm px-1.5 py-0.5 text-[9px] font-semibold border-zinc-200/50">
+                            {s}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Education section */}
+                  {data.education.length > 0 && (
+                    <div className="space-y-2.5 border-t border-zinc-100 dark:border-zinc-900 pt-3">
+                      <h3 className="text-[10px] uppercase font-extrabold tracking-wider" style={{ color: data.themeColor }}>
+                        Education
+                      </h3>
+                      <div className="space-y-3">
+                        {data.education.map((edu) => (
+                          <div key={edu.id} className="space-y-0.5">
+                            <div className="font-bold text-zinc-800 dark:text-zinc-100 leading-tight">{edu.school}</div>
+                            <div className="text-zinc-500 text-[10px]">{edu.degree}</div>
+                            <div className="text-[9px] text-zinc-400 font-mono">{edu.startDate} – {edu.endDate}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                
-                {/* Micro info list */}
-                <div className="text-right text-[10px] text-zinc-500 space-y-0.5 font-mono">
-                  {data.personal.email && <div>{data.personal.email}</div>}
-                  {data.personal.phone && <div>{data.personal.phone}</div>}
-                  {data.personal.address && <div>{data.personal.address}</div>}
-                  {data.personal.website && <div className="text-zinc-600">{data.personal.website}</div>}
-                  {data.personal.linkedin && <div className="text-zinc-600">{data.personal.linkedin}</div>}
+
+                {/* Right Main Column (Col-span 8) */}
+                <div className="col-span-8 pl-1 space-y-6">
+                  {/* Summary paragraph */}
+                  {data.personal.summary && (
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed font-sans pb-3 border-b border-zinc-100 dark:border-zinc-900">
+                      {data.personal.summary}
+                    </p>
+                  )}
+
+                  {/* Experience list */}
+                  {data.experience.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider" style={{ color: data.themeColor }}>
+                        Work Experience
+                      </h3>
+                      <div className="space-y-4">
+                        {data.experience.map((exp) => (
+                          <div key={exp.id}>
+                            <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
+                              <span>{exp.role} at {exp.company}</span>
+                              <span className="font-normal text-[9px] text-zinc-500 font-mono shrink-0">
+                                {exp.startDate} – {exp.endDate}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed whitespace-pre-wrap font-sans">
+                              {exp.description}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Projects section */}
+                  {data.projects.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider" style={{ color: data.themeColor }}>
+                        Key Projects
+                      </h3>
+                      <div className="space-y-4">
+                        {data.projects.map((proj) => (
+                          <div key={proj.id}>
+                            <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
+                              <span>{proj.name} ({proj.tech})</span>
+                              {proj.link && <span className="font-normal text-[9px] text-zinc-500 font-mono shrink-0">{proj.link}</span>}
+                            </div>
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed font-sans">
+                              {proj.description}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
+            ) : data.layoutType === "executive" ? (
+              // Centered Executive Render
+              <div className="space-y-6">
+                <div className="text-center pb-5 mb-5 border-b-2" style={{ borderColor: data.themeColor }}>
+                  <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight font-serif">
+                    {data.personal.name || "Full Name"}
+                  </h1>
+                  <p className="text-sm font-bold tracking-widest mt-1.5 uppercase font-serif" style={{ color: data.themeColor }}>
+                    {data.personal.title || "Target Professional Role"}
+                  </p>
+                  
+                  {/* Inline Centered Contacts */}
+                  <div className="flex flex-wrap justify-center gap-3 text-[10px] text-zinc-500 mt-3 font-mono">
+                    {data.personal.email && <span>{data.personal.email}</span>}
+                    {data.personal.phone && <span>• {data.personal.phone}</span>}
+                    {data.personal.address && <span>• {data.personal.address}</span>}
+                    {data.personal.website && <span className="text-zinc-600">• {data.personal.website}</span>}
+                    {data.personal.linkedin && <span className="text-zinc-600">• {data.personal.linkedin}</span>}
+                  </div>
 
-              {/* Summary paragraph */}
-              {data.personal.summary && (
-                <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-4 leading-relaxed font-sans">
-                  {data.personal.summary}
-                </p>
-              )}
-            </div>
+                  {/* Summary paragraph */}
+                  {data.personal.summary && (
+                    <p className="text-[11.5px] text-zinc-600 dark:text-zinc-300 mt-4 leading-relaxed font-serif italic text-center max-w-2xl mx-auto">
+                      "{data.personal.summary}"
+                    </p>
+                  )}
+                </div>
 
-            {/* Resume grid details */}
-            <div className="space-y-6">
-              
-              {/* Experience list */}
-              {data.experience.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
-                    Work Experience
-                  </h3>
-                  <div className="space-y-4">
-                    {data.experience.map((exp) => (
-                      <div key={exp.id}>
-                        <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
-                          <div>
-                            <span>{exp.role}</span>
-                            <span className="font-normal text-zinc-400 mx-1.5">at</span>
-                            <span>{exp.company}</span>
+                <div className="space-y-6">
+                  {/* Experience list */}
+                  {data.experience.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1 text-center" style={{ color: data.themeColor }}>
+                        Work Experience
+                      </h3>
+                      <div className="space-y-4">
+                        {data.experience.map((exp) => (
+                          <div key={exp.id}>
+                            <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
+                              <span>{exp.role} — {exp.company}</span>
+                              <span className="font-normal text-[10px] text-zinc-500 font-mono">
+                                {exp.startDate} – {exp.endDate} | {exp.location}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed whitespace-pre-wrap font-sans">
+                              {exp.description}
+                            </p>
                           </div>
-                          <span className="font-normal text-[10px] text-zinc-500 font-mono">
-                            {exp.startDate} – {exp.endDate} | {exp.location}
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Skills catalog */}
+                  {data.skills.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1 text-center" style={{ color: data.themeColor }}>
+                        Skills & Tools
+                      </h3>
+                      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-700 dark:text-zinc-300 font-medium">
+                        {data.skills.map((s, i) => (
+                          <span key={s}>
+                            {s}{i < data.skills.length - 1 ? "   •" : ""}
                           </span>
-                        </div>
-                        <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed whitespace-pre-wrap font-sans">
-                          {exp.description}
-                        </p>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    </div>
+                  )}
 
-              {/* Skills catalog */}
-              {data.skills.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
-                    Technical Skills & Tools
-                  </h3>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-700 dark:text-zinc-300 font-medium">
-                    {data.skills.map((s, i) => (
-                      <span key={s}>
-                        {s}{i < data.skills.length - 1 ? "  •" : ""}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Projects section */}
-              {data.projects.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
-                    Key Projects
-                  </h3>
-                  <div className="space-y-4">
-                    {data.projects.map((proj) => (
-                      <div key={proj.id}>
-                        <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
-                          <div>
-                            <span>{proj.name}</span>
-                            <span className="font-normal text-zinc-400 mx-1.5">|</span>
-                            <span className="font-normal text-[10px] text-zinc-500 font-mono">{proj.tech}</span>
+                  {/* Projects section */}
+                  {data.projects.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1 text-center" style={{ color: data.themeColor }}>
+                        Key Projects
+                      </h3>
+                      <div className="space-y-4">
+                        {data.projects.map((proj) => (
+                          <div key={proj.id}>
+                            <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
+                              <span>{proj.name} ({proj.tech})</span>
+                              {proj.link && <span className="font-normal text-[10px] text-zinc-500 font-mono">{proj.link}</span>}
+                            </div>
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed font-sans">
+                              {proj.description}
+                            </p>
                           </div>
-                          {proj.link && <span className="font-normal text-[10px] text-zinc-500 font-mono">{proj.link}</span>}
-                        </div>
-                        <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed font-sans">
-                          {proj.description}
-                        </p>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    </div>
+                  )}
 
-              {/* Education section */}
-              {data.education.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
-                    Education
-                  </h3>
-                  <div className="space-y-3">
-                    {data.education.map((edu) => (
-                      <div key={edu.id} className="flex justify-between items-baseline text-xs">
-                        <div>
-                          <span className="font-bold text-zinc-800 dark:text-zinc-100">{edu.school}</span>
-                          <span className="mx-1 text-zinc-300">—</span>
-                          <span className="text-zinc-600 dark:text-zinc-400">{edu.degree}</span>
-                        </div>
-                        <span className="text-[10px] text-zinc-500 font-mono">{edu.startDate} – {edu.endDate}</span>
+                  {/* Education section */}
+                  {data.education.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1 text-center" style={{ color: data.themeColor }}>
+                        Education
+                      </h3>
+                      <div className="space-y-2">
+                        {data.education.map((edu) => (
+                          <div key={edu.id} className="flex justify-between items-baseline text-xs">
+                            <div>
+                              <span className="font-bold text-zinc-800 dark:text-zinc-100">{edu.school}</span>
+                              <span className="mx-1 text-zinc-300">—</span>
+                              <span className="text-zinc-600 dark:text-zinc-400">{edu.degree}</span>
+                            </div>
+                            <span className="text-[10px] text-zinc-500 font-mono">{edu.startDate} – {edu.endDate}</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              // Standard Single Column Render
+              <>
+                <div className="border-b-2 pb-5 mb-5" style={{ borderColor: data.themeColor }}>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight font-sans">
+                        {data.personal.name || "Full Name"}
+                      </h1>
+                      <p className="text-sm font-semibold tracking-wide mt-1 font-sans" style={{ color: data.themeColor }}>
+                        {data.personal.title || "Target Professional Role"}
+                      </p>
+                    </div>
+                    
+                    <div className="text-right text-[10px] text-zinc-500 space-y-0.5 font-mono">
+                      {data.personal.email && <div>{data.personal.email}</div>}
+                      {data.personal.phone && <div>{data.personal.phone}</div>}
+                      {data.personal.address && <div>{data.personal.address}</div>}
+                      {data.personal.website && <div className="text-zinc-600">{data.personal.website}</div>}
+                      {data.personal.linkedin && <div className="text-zinc-600">{data.personal.linkedin}</div>}
+                    </div>
+                  </div>
+
+                  {data.personal.summary && (
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-4 leading-relaxed font-sans">
+                      {data.personal.summary}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-6">
+                  {data.experience.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
+                        Work Experience
+                      </h3>
+                      <div className="space-y-4">
+                        {data.experience.map((exp) => (
+                          <div key={exp.id}>
+                            <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
+                              <div>
+                                <span>{exp.role}</span>
+                                <span className="font-normal text-zinc-400 mx-1.5">at</span>
+                                <span>{exp.company}</span>
+                              </div>
+                              <span className="font-normal text-[10px] text-zinc-500 font-mono">
+                                {exp.startDate} – {exp.endDate} | {exp.location}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed whitespace-pre-wrap font-sans">
+                              {exp.description}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {data.skills.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
+                        Technical Skills & Tools
+                      </h3>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-700 dark:text-zinc-300 font-medium">
+                        {data.skills.map((s, i) => (
+                          <span key={s}>
+                            {s}{i < data.skills.length - 1 ? "  •" : ""}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {data.projects.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
+                        Key Projects
+                      </h3>
+                      <div className="space-y-4">
+                        {data.projects.map((proj) => (
+                          <div key={proj.id}>
+                            <div className="flex justify-between items-baseline font-bold text-xs text-zinc-800 dark:text-zinc-100">
+                              <div>
+                                <span>{proj.name}</span>
+                                <span className="font-normal text-zinc-400 mx-1.5">|</span>
+                                <span className="font-normal text-[10px] text-zinc-500 font-mono">{proj.tech}</span>
+                              </div>
+                              {proj.link && <span className="font-normal text-[10px] text-zinc-500 font-mono">{proj.link}</span>}
+                            </div>
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed font-sans">
+                              {proj.description}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {data.education.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
+                        Education
+                      </h3>
+                      <div className="space-y-3">
+                        {data.education.map((edu) => (
+                          <div key={edu.id} className="flex justify-between items-baseline text-xs">
+                            <div>
+                              <span className="font-bold text-zinc-800 dark:text-zinc-100">{edu.school}</span>
+                              <span className="mx-1 text-zinc-300">—</span>
+                              <span className="text-zinc-600 dark:text-zinc-400">{edu.degree}</span>
+                            </div>
+                            <span className="text-[10px] text-zinc-500 font-mono">{edu.startDate} – {edu.endDate}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
