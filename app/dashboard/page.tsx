@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -55,7 +56,16 @@ interface ApplicationItem {
   date: string;
 }
 
-export default function Dashboard() {
+function DashboardContent() {
+  const searchParams = useSearchParams();
+  const tabParam = searchParams?.get("tab") || "resumes";
+  const [activeTab, setActiveTab] = React.useState(tabParam);
+
+  React.useEffect(() => {
+    if (tabParam) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
   const [resumes, setResumes] = React.useState<ResumeItem[]>([]);
   const [applications, setApplications] = React.useState<ApplicationItem[]>([]);
   
@@ -335,7 +345,7 @@ export default function Dashboard() {
       </div>
 
       {/* 3. TABS VIEW: RESUMES VS APPLICATIONS TRACKER VS AI SUITE */}
-      <Tabs defaultValue="resumes" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="bg-zinc-100 dark:bg-zinc-900 p-1 rounded-xl w-full sm:w-auto">
           <TabsTrigger value="resumes" className="rounded-lg text-xs font-semibold px-4 py-2 cursor-pointer">
             My Resumes
@@ -345,6 +355,9 @@ export default function Dashboard() {
           </TabsTrigger>
           <TabsTrigger value="suggestions" className="rounded-lg text-xs font-semibold px-4 py-2 cursor-pointer">
             AI Suggestions
+          </TabsTrigger>
+          <TabsTrigger value="billing" className="rounded-lg text-xs font-semibold px-4 py-2 cursor-pointer">
+            Billing & Subscriptions
           </TabsTrigger>
         </TabsList>
 
@@ -571,7 +584,134 @@ export default function Dashboard() {
             </Card>
           </div>
         </TabsContent>
+
+        {/* --- TABS CONTENT: BILLING & SUBSCRIPTIONS --- */}
+        <TabsContent value="billing" className="space-y-6 outline-none">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Current Plan Card */}
+            <Card className="lg:col-span-2 p-6 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-2xl flex flex-col justify-between shadow-sm">
+              <div>
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <Badge className="bg-violet-600 text-white hover:bg-violet-600 rounded-full text-[9px] font-bold px-2 py-0.5 uppercase mb-2">
+                      Active Subscription
+                    </Badge>
+                    <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">Pro Pack Plan</h3>
+                    <p className="text-xs text-zinc-400 mt-0.5">Billed monthly. Auto-renews on August 1, 2026.</p>
+                  </div>
+                  <span className="text-2xl font-extrabold text-zinc-900 dark:text-white">$15/mo</span>
+                </div>
+                
+                <div className="border-t border-zinc-100 dark:border-zinc-900 pt-4 mt-4 space-y-3.5">
+                  <span className="text-[10px] uppercase font-bold text-zinc-400 tracking-wide block">Included Plan Features</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span>Unlimited Resumes & Cover Letters</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span>All 100+ Premium Templates</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span>Unlimited AI Writes & Advice</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span>Pixel-Perfect PDF / Docx Export</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 mt-6 pt-6 border-t border-zinc-100 dark:border-zinc-900">
+                <Button size="sm" className="bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-semibold px-4">
+                  Manage Subscription
+                </Button>
+                <Button size="sm" variant="outline" className="border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900 rounded-xl text-xs font-semibold px-4">
+                  Cancel Subscription
+                </Button>
+              </div>
+            </Card>
+
+            {/* Payment Method Card */}
+            <Card className="p-6 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-2xl flex flex-col justify-between shadow-sm">
+              <div>
+                <h4 className="font-bold text-sm text-zinc-800 dark:text-zinc-200 mb-4">Payment Method</h4>
+                <div className="border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black p-4 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-12 border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded flex items-center justify-center font-bold text-xs italic text-blue-600">
+                      VISA
+                    </div>
+                    <div>
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 block">Visa ending in 4242</span>
+                      <span className="text-[10px] text-zinc-400">Expires 12/2028</span>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-[9px] font-bold text-zinc-400">Default</Badge>
+                </div>
+              </div>
+              
+              <Button size="sm" variant="ghost" className="w-full mt-6 text-xs text-violet-500 hover:text-violet-600 hover:bg-transparent font-semibold p-0 justify-start">
+                Update payment card details
+              </Button>
+            </Card>
+          </div>
+
+          {/* Billing Invoice history */}
+          <Card className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-2xl overflow-hidden mt-6 shadow-sm">
+            <div className="p-4 border-b border-zinc-100 dark:border-zinc-900">
+              <h3 className="font-bold text-sm text-zinc-800 dark:text-zinc-200">Invoice Billing History</h3>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left text-zinc-500">
+                <thead className="text-[10px] uppercase font-bold text-zinc-400 border-b border-zinc-100 dark:border-zinc-900 bg-zinc-50/50 dark:bg-zinc-950">
+                  <tr>
+                    <th className="px-6 py-3.5">Invoice ID</th>
+                    <th className="px-6 py-3.5">Date Billed</th>
+                    <th className="px-6 py-3.5">Billing Period</th>
+                    <th className="px-6 py-3.5">Amount Paid</th>
+                    <th className="px-6 py-3.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                  {[
+                    { id: "inv-2026-07", date: "Jul 1, 2026", period: "Jul 1 – Aug 1, 2026", amount: "$15.00" },
+                    { id: "inv-2026-06", date: "Jun 1, 2026", period: "Jun 1 – Jul 1, 2026", amount: "$15.00" },
+                    { id: "inv-2026-05", date: "May 1, 2026", period: "May 1 – Jun 1, 2026", amount: "$15.00" },
+                  ].map((inv) => (
+                    <tr key={inv.id} className="hover:bg-zinc-50/40 dark:hover:bg-zinc-900/10">
+                      <td className="px-6 py-3 font-semibold font-mono text-zinc-950 dark:text-zinc-100">{inv.id}</td>
+                      <td className="px-6 py-3">{inv.date}</td>
+                      <td className="px-6 py-3 text-zinc-400">{inv.period}</td>
+                      <td className="px-6 py-3 font-semibold text-zinc-950 dark:text-zinc-100">{inv.amount}</td>
+                      <td className="px-6 py-3">
+                        <Badge className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/10 font-bold text-[9px] rounded px-1.5 py-0.5">
+                          Paid
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <React.Suspense fallback={
+      <div className="flex-1 flex items-center justify-center min-h-[400px]">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-600 border-t-transparent" />
+      </div>
+    }>
+      <DashboardContent />
+    </React.Suspense>
   );
 }

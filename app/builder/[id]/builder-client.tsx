@@ -33,7 +33,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { generateSummary, rewriteBulletPoint, recommendSkills } from "@/lib/ai";
-import { getResume, saveResume } from "@/app/actions";
+import { getResume, saveResume, createResumeAction } from "@/app/actions";
 
 // --- INTERFACES ---
 interface PersonalInfo {
@@ -168,6 +168,14 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
 
   // Local storage & database state load
   React.useEffect(() => {
+    if (id === "new") {
+      const newId = `resume-${Date.now()}`;
+      createResumeAction(newId, "Untitled Resume").then(() => {
+        window.location.replace(`/builder/${newId}`);
+      });
+      return;
+    }
+
     async function loadData() {
       try {
         const dbData = await getResume(id);
@@ -401,10 +409,102 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
       return { ...prev, projects: nextProjs };
     });
   };
+  
+  const handleAddEducation = () => {
+    updateData((prev) => ({
+      ...prev,
+      education: [
+        ...prev.education,
+        {
+          id: `edu-${Date.now()}`,
+          school: "New School/University",
+          degree: "Degree / Program",
+          location: "Location",
+          startDate: "Start Date",
+          endDate: "End Date",
+          gpa: ""
+        }
+      ]
+    }));
+  };
+
+  const handleRemoveEducation = (eduId: string) => {
+    updateData((prev) => ({
+      ...prev,
+      education: prev.education.filter((e) => e.id !== eduId)
+    }));
+  };
+
+  const handleEducationChange = (index: number, field: keyof EducationItem, value: string) => {
+    updateData((prev) => {
+      const nextEdu = [...prev.education];
+      const item = nextEdu[index];
+      if (item) {
+        nextEdu[index] = { ...item, [field]: value };
+      }
+      return { ...prev, education: nextEdu };
+    });
+  };
+
+  const handleDragStartEdu = (e: React.DragEvent, index: number) => {
+    e.dataTransfer.setData("text/plain/edu", index.toString());
+  };
+
+  const handleDropEducation = (e: React.DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    const sourceIndexStr = e.dataTransfer.getData("text/plain/edu");
+    if (!sourceIndexStr) return;
+    const sourceIndex = parseInt(sourceIndexStr);
+    if (isNaN(sourceIndex) || sourceIndex === targetIndex) return;
+
+    updateData((prev) => {
+      const nextEdu = [...prev.education];
+      const [removed] = nextEdu.splice(sourceIndex, 1);
+      if (removed) {
+        nextEdu.splice(targetIndex, 0, removed);
+      }
+      return { ...prev, education: nextEdu };
+    });
+  };
+
+  const handleAddCertification = (cert: string) => {
+    const trimmed = cert.trim();
+    if (!trimmed || (data.certifications || []).includes(trimmed)) return;
+    updateData((prev) => ({
+      ...prev,
+      certifications: [...(prev.certifications || []), trimmed]
+    }));
+  };
+
+  const handleRemoveCertification = (cert: string) => {
+    updateData((prev) => ({
+      ...prev,
+      certifications: (prev.certifications || []).filter((c) => c !== cert)
+    }));
+  };
+
+  const handleCertificationChange = (index: number, value: string) => {
+    updateData((prev) => {
+      const nextCerts = [...(prev.certifications || [])];
+      if (nextCerts[index] !== undefined) {
+        nextCerts[index] = value;
+      }
+      return { ...prev, certifications: nextCerts };
+    });
+  };
 
   const handlePrint = () => {
     window.print();
   };
+
+  if (id === "new") {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center min-h-[500px] gap-3">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-600 border-t-transparent" />
+        <span className="text-sm text-zinc-500 font-semibold">Creating workspace...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1 w-full relative">
@@ -856,6 +956,155 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
                 </Button>
               </AccordionContent>
             </AccordionItem>
+
+            {/* Section 5: Education */}
+            <AccordionItem value="education" className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/20 rounded-xl px-4">
+              <AccordionTrigger className="text-sm font-bold text-zinc-800 dark:text-zinc-200 hover:no-underline">
+                Education
+              </AccordionTrigger>
+              <AccordionContent className="space-y-6 pt-2 pb-4">
+                <div className="space-y-4">
+                  {data.education.map((edu, idx) => (
+                    <Card
+                      key={edu.id}
+                      draggable
+                      onDragStart={(e) => handleDragStartEdu(e, idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => handleDropEducation(e, idx)}
+                      className="p-4 border-zinc-200 dark:border-zinc-800 bg-zinc-50/30 dark:bg-zinc-900/10 rounded-xl space-y-4 cursor-move hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors relative group"
+                    >
+                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveEducation(edu.id)}
+                          className="h-7 w-7 p-0 text-zinc-400 hover:text-red-500 rounded"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <span className="text-[9px] uppercase font-bold text-zinc-400">School / University</span>
+                          <Input
+                            value={edu.school}
+                            onChange={(e) => handleEducationChange(idx, "school", e.target.value)}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[9px] uppercase font-bold text-zinc-400">Degree / Program</span>
+                          <Input
+                            value={edu.degree}
+                            onChange={(e) => handleEducationChange(idx, "degree", e.target.value)}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="space-y-1">
+                          <span className="text-[9px] uppercase font-bold text-zinc-400">Start Date</span>
+                          <Input
+                            value={edu.startDate}
+                            onChange={(e) => handleEducationChange(idx, "startDate", e.target.value)}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[9px] uppercase font-bold text-zinc-400">End Date</span>
+                          <Input
+                            value={edu.endDate}
+                            onChange={(e) => handleEducationChange(idx, "endDate", e.target.value)}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[9px] uppercase font-bold text-zinc-400">GPA</span>
+                          <Input
+                            value={edu.gpa}
+                            onChange={(e) => handleEducationChange(idx, "gpa", e.target.value)}
+                            className="h-8 text-xs"
+                            placeholder="e.g. 3.8 / 4.0"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[9px] uppercase font-bold text-zinc-400">Location</span>
+                        <Input
+                          value={edu.location}
+                          onChange={(e) => handleEducationChange(idx, "location", e.target.value)}
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+
+                <Button onClick={handleAddEducation} size="sm" variant="outline" className="w-full text-xs rounded-xl h-9 gap-1">
+                  <Plus className="h-3.5 w-3.5" /> Add Education
+                </Button>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Section 6: Certifications */}
+            <AccordionItem value="certifications" className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/20 rounded-xl px-4">
+              <AccordionTrigger className="text-sm font-bold text-zinc-800 dark:text-zinc-200 hover:no-underline">
+                Certifications
+              </AccordionTrigger>
+              <AccordionContent className="space-y-4 pt-2 pb-4">
+                <div className="flex flex-wrap gap-2">
+                  {(data.certifications || []).map((cert, idx) => (
+                    <Badge
+                      key={idx}
+                      variant="secondary"
+                      className="rounded-full px-2.5 py-1 text-xs gap-1 items-center"
+                    >
+                      <Input
+                        value={cert}
+                        onChange={(e) => handleCertificationChange(idx, e.target.value)}
+                        className="bg-transparent border-none p-0 h-auto focus-visible:ring-0 w-auto min-w-[120px] text-xs font-medium text-zinc-800 dark:text-zinc-200"
+                      />
+                      <button
+                        onClick={() => handleRemoveCertification(cert)}
+                        className="text-zinc-400 hover:text-red-500 font-bold text-xs"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  <Input
+                    id="new-cert-input"
+                    placeholder="Add manual certification (e.g. AWS Associate)"
+                    className="h-9 text-xs"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        handleAddCertification((e.target as HTMLInputElement).value);
+                        (e.target as HTMLInputElement).value = "";
+                      }
+                    }}
+                  />
+                  <Button
+                    onClick={() => {
+                      const input = document.getElementById("new-cert-input") as HTMLInputElement;
+                      if (input) {
+                        handleAddCertification(input.value);
+                        input.value = "";
+                      }
+                    }}
+                    size="sm"
+                    className="h-9 font-semibold text-xs"
+                  >
+                    Add
+                  </Button>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           </Accordion>
         </div>
 
@@ -924,6 +1173,20 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
                             <div className="text-zinc-500 text-[10px]">{edu.degree}</div>
                             <div className="text-[9px] text-zinc-400 font-mono">{edu.startDate} – {edu.endDate}</div>
                           </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Certifications section */}
+                  {data.certifications && data.certifications.length > 0 && (
+                    <div className="space-y-2.5 border-t border-zinc-100 dark:border-zinc-900 pt-3">
+                      <h3 className="text-[10px] uppercase font-extrabold tracking-wider" style={{ color: data.themeColor }}>
+                        Certifications
+                      </h3>
+                      <div className="flex flex-col gap-1 text-[9px] text-zinc-500">
+                        {data.certifications.map((cert) => (
+                          <div key={cert} className="truncate">• {cert}</div>
                         ))}
                       </div>
                     </div>
@@ -1097,6 +1360,22 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
                       </div>
                     </div>
                   )}
+
+                  {/* Certifications section */}
+                  {data.certifications && data.certifications.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1 text-center" style={{ color: data.themeColor }}>
+                        Certifications
+                      </h3>
+                      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-700 dark:text-zinc-300 font-medium">
+                        {data.certifications.map((cert, i) => (
+                          <span key={cert}>
+                            {cert}{i < data.certifications.length - 1 ? "   •" : ""}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -1212,6 +1491,22 @@ export function ResumeBuilderClient({ id }: ResumeBuilderProps) {
                             </div>
                             <span className="text-[10px] text-zinc-500 font-mono">{edu.startDate} – {edu.endDate}</span>
                           </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Certifications section */}
+                  {data.certifications && data.certifications.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs uppercase font-extrabold tracking-wider border-b border-zinc-200 pb-1" style={{ color: data.themeColor }}>
+                        Certifications
+                      </h3>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-700 dark:text-zinc-300 font-medium">
+                        {data.certifications.map((cert, i) => (
+                          <span key={cert}>
+                            {cert}{i < data.certifications.length - 1 ? "  •" : ""}
+                          </span>
                         ))}
                       </div>
                     </div>

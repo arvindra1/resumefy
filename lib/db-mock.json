@@ -212,6 +212,110 @@
         "skills": [],
         "certifications": []
       }
+    },
+    {
+      "id": "resume-1783268704287",
+      "userId": "u-1783045476300",
+      "title": "Untitled Resume",
+      "content": {
+        "personal": {
+          "name": "",
+          "title": "",
+          "email": "",
+          "phone": "",
+          "linkedin": "",
+          "github": "",
+          "website": "",
+          "address": "",
+          "summary": ""
+        },
+        "experience": [],
+        "education": [],
+        "projects": [],
+        "skills": [],
+        "certifications": []
+      }
+    },
+    {
+      "id": "resume-1783268879069",
+      "userId": "u-1783045476300",
+      "title": "Untitled Resume",
+      "content": {
+        "personal": {
+          "name": "",
+          "title": "",
+          "email": "",
+          "phone": "",
+          "linkedin": "",
+          "github": "",
+          "website": "",
+          "address": "",
+          "summary": ""
+        },
+        "experience": [],
+        "education": [],
+        "projects": [],
+        "skills": [],
+        "certifications": []
+      }
+    },
+    {
+      "id": "resume-1783269763255",
+      "userId": "u-1783045476300",
+      "title": "Untitled Resume",
+      "content": {
+        "personal": {
+          "name": "",
+          "title": "",
+          "email": "",
+          "phone": "",
+          "linkedin": "",
+          "github": "",
+          "website": "",
+          "address": "",
+          "summary": ""
+        },
+        "experience": [],
+        "education": [],
+        "projects": [],
+        "skills": [],
+        "certifications": []
+      }
+    },
+    {
+      "id": "resume-1783309582179",
+      "userId": "u-1783045476300",
+      "title": "Arvindra Ahirwar",
+      "content": {
+        "personal": {
+          "name": "Arvindra Ahirwar",
+          "title": "Fullstack Developer",
+          "email": "kumararvindra228@gmal.com",
+          "phone": "7651853228",
+          "linkedin": "",
+          "github": "",
+          "website": "",
+          "address": "",
+          "summary": "Innovative Software Engineer with over 5 years of experience building high-performance web applications using modern Javascript technologies. Proven track record of optimizing system response times by 35% and designing scalable cloud infrastructures. Passionate about solving complex algorithms, enhancing user experience, and mentoring junior engineers in clean code architectures."
+        },
+        "experience": [
+          {
+            "id": "exp-1783309685264",
+            "company": "Djt ",
+            "role": "Frontend Developer",
+            "location": "Location",
+            "startDate": "Start Date",
+            "endDate": "End Date",
+            "description": "Responsible for developing systems..."
+          }
+        ],
+        "education": [],
+        "projects": [],
+        "skills": [],
+        "certifications": []
+      },
+      "templateId": "single",
+      "themeColor": "#3b5897"
     }
   ],
   "applications": [
